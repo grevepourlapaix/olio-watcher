@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@mcp-z/client": "^2.9.0"
+  },
+  "type": "module"
+}
