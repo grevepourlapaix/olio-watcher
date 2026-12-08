@@ -1,30 +1,27 @@
-import { createServerRegistry } from '@mcp-z/client';
-
-// ===== YOUR SETTINGS =====
 const OLIO_SESSION_ID = 'c0c010c3bcb3b0bd7ecb1d9caaa4dbbf';
 const NTFY_TOPIC = 'olio-alerts-simon-123';
-const WATCHED_SHOPS = ['Tesco', 'Sainsbury', 'Lidl']; 
-// =========================
-
-const registry = createServerRegistry({
-  olio: {
-    command: 'npx',
-    args: ['-y', 'olio-volunteer-mcp'],
-    env: { OLIO_SESSION_ID }
-  }
-});
+const WATCHED_SHOPS = ['Tesco', 'Sainsbury', 'Lidl'];
 
 async function checkCollections() {
-  let client;
   try {
-    client = await registry.connect('olio');
-    // The 'limit' argument has been removed here to fix the error
-    const response = await client.callTool('list_available_collections');
-    const data = response.json();
+    // We ask Olio's website directly for your available collections
+    const response = await fetch('https://volunteers.olioex.com/api/v1/collections/available', {
+      headers: {
+        'Cookie': `_session_id=${OLIO_SESSION_ID}`,
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Olio returned status: ${response.status}`);
+    }
+
+    const data = await response.json();
     const collections = data.collections || [];
 
     for (const collection of collections) {
       const shopName = collection.business?.name || collection.store?.name || '';
+      
       if (WATCHED_SHOPS.some(w => shopName.toLowerCase().includes(w.toLowerCase()))) {
         console.log(`🎯 Found: ${shopName}`);
         await sendNotification(shopName, collection.id);
@@ -33,8 +30,6 @@ async function checkCollections() {
     console.log('Check done.');
   } catch (error) {
     console.error('Error:', error.message);
-  } finally {
-    if (client) await client.close();
   }
 }
 
