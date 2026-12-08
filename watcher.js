@@ -4,7 +4,6 @@ const WATCHED_SHOPS = ['Tesco', 'Sainsbury', 'Lidl'];
 
 async function checkCollections() {
   try {
-    // We are now using the correct v4 API URL
     const response = await fetch('https://volunteers.olioex.com/api/v4/collections/schedules', {
       headers: {
         'Cookie': `_session_id=${OLIO_SESSION_ID}`,
@@ -15,26 +14,18 @@ async function checkCollections() {
       }
     });
 
-    if (!response.ok) {
-      throw new Error(`Olio returned status: ${response.status}`);
-    }
+    if (!response.ok) throw new Error(`Olio status: ${response.status}`);
 
     const data = await response.json();
-    
-    // The data structure might be slightly different in v4, so we check both possibilities
-    const collections = data.collections || data.schedules || [];
-    
-    // If the response is an array directly, we use it
-    const items = Array.isArray(data) ? data : collections;
+    const items = Array.isArray(data) ? data : (data.collections || data.schedules || []);
 
     for (const item of items) {
-      // Sometimes the business name is nested deeper
-      const shopName = item.business?.name || item.store?.name || item.business_name || '';
+      // THIS IS THE CORRECT PATH
+      const shopName = item.store?.business_name || '';
       
       if (WATCHED_SHOPS.some(w => shopName.toLowerCase().includes(w.toLowerCase()))) {
-        console.log(`🎯 Found: ${shopName}`);
-        // Using the collection ID to send the alert
-        await sendNotification(shopName, item.id || item.collection_id);
+        console.log(`🎯 Found: ${shopName} at ${item.store.name}`);
+        await sendNotification(shopName);
       }
     }
     console.log('Check done.');
@@ -43,7 +34,7 @@ async function checkCollections() {
   }
 }
 
-async function sendNotification(shopName, collectionId) {
+async function sendNotification(shopName) {
   await fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
     method: 'POST',
     body: `New collection at ${shopName}!`,
