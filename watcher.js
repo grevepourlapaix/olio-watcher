@@ -1,7 +1,7 @@
 import { createServerRegistry } from '@mcp-z/client';
 
 // ===== YOUR SETTINGS =====
-const OLIO_SESSION_ID = '7c693c14478480e49681a0fa25558a2d';
+const OLIO_SESSION_ID = 'c0c010c3bcb3b0bd7ecb1d9caaa4dbbf';
 const NTFY_TOPIC = 'olio-alerts-simon-123';
 const WATCHED_SHOPS = ['Tesco', 'Sainsbury', 'Lidl']; 
 // =========================
@@ -47,4 +47,3 @@ async function sendNotification(shopName, collectionId) {
 }
 
 checkCollections();
-setInterval(checkCollections, 2 * 60 * 1000);
